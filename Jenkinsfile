@@ -7,7 +7,7 @@ pipeline {
     }
 
     triggers {
-        pollSCM('* * * * *')
+        pollSCM('H/2 * * * *')
     }
 
     options {
@@ -55,6 +55,24 @@ pipeline {
             steps {
                 dir('backend') {
                     sh 'mvn -B package -DskipTests'
+                }
+            }
+        }
+
+        stage('Analyse SonarQube') {
+            steps {
+                dir('backend') {
+                    withSonarQubeEnv('SonarQube') {
+                        sh 'mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:5.7.0.6970:sonar -Dsonar.projectKey=backend-spring -Dsonar.projectName=backend-spring'
+                    }
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
                 }
             }
         }
